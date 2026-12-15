@@ -168,21 +168,66 @@ Using HID device: /dev/hidrawX
   headset  version: 1015
 ```
 
-### 2. Flash a Headset Firmware
-Example (JM-1 Music EQ + silent mic without audio cut):
+### 2. Choose Your Option and Flash
+
+> **Important:** Never unplug the dongle or turn off the headset while a transfer is in progress.
+> - After a **headset** flash prints `SUCCESS!`, wait ~30 seconds and power the headset back on manually.
+> - After a **dongle** flash prints `SUCCESS!`, wait ~10 seconds for it to reboot, then unplug and replug it.
+
+#### Option A — Remove mic voice prompts AND stop audio cutting (stock EQ)
+Uses the prebuilt `--mode skip` image:
+```bash
+sudo python3 flash_v9pro.py --flash firmware-patched/v9pro_headset_1015_no_mic_cut.bin
+```
+
+#### Option B — Remove mic voice prompts ONLY (keep brief audio cut, stock EQ)
+Build the `--mode silent` image from stock `1015`, then flash it:
+```bash
+python3 patch_silent_mic.py --mode silent
+sudo python3 flash_v9pro.py --flash firmware-patched/v9pro_headset_1015_silent_mic.bin
+```
+
+#### Option C — Remove mic voice prompts (no audio cut) + JM-1 Tilt EQ
+Uses the prebuilt combined headset image (Music profile = JM-1 Tilt; Game & Custom remain stock):
 ```bash
 sudo python3 flash_v9pro.py --flash firmware-patched/v9pro_headset_1015_jm1_tilt_no_mic_cut.bin
 ```
-Wait for `SUCCESS!`, wait ~30 seconds, then turn the headset back on manually. Do not unplug the dongle or turn off the headset while the transfer is in progress.
 
-### 3. Flash the Dongle Firmware
+#### Option D — JM-1 Tilt EQ ONLY (keep stock mic voice prompts)
+Build the EQ-only image with `--mic-mode none`, then flash it:
+```bash
+python3 patch_jm1_eq.py --mic-mode none --dst firmware-patched/v9pro_headset_1015_jm1_only.bin
+sudo python3 flash_v9pro.py --flash firmware-patched/v9pro_headset_1015_jm1_only.bin
+```
+
+#### Option E — Fix dongle low initial volume ONLY (PC reconnect & PS5)
+Flash the patched `0013` dongle firmware:
 ```bash
 sudo python3 flash_v9pro.py --target dongle --flash firmware-patched/v9pro_dongle_0013_vol_fix.bin
 ```
-Wait for `SUCCESS!`, wait ~10 seconds for the dongle to reboot, then unplug and replug it.
+On Linux, also ensure ALSA's saved mono master (`PCM,1`) is at 100%:
+```bash
+amixer -c PRO sset PCM,1 100%
+sudo alsactl store
+```
 
-### 4. Build the Patched Binaries Yourself (Optional)
-If you prefer not to trust prebuilt binaries, regenerate them directly from `firmware-stock/`:
+#### Option F — Apply EVERYTHING (Headset JM-1 EQ + silent mic without audio cut + Dongle volume fix)
+1. Flash the headset first (wait ~30 seconds after `SUCCESS!` and turn the headset back on):
+   ```bash
+   sudo python3 flash_v9pro.py --flash firmware-patched/v9pro_headset_1015_jm1_tilt_no_mic_cut.bin
+   ```
+2. Flash the dongle (wait ~10 seconds after `SUCCESS!`, then unplug and replug it):
+   ```bash
+   sudo python3 flash_v9pro.py --target dongle --flash firmware-patched/v9pro_dongle_0013_vol_fix.bin
+   ```
+3. On Linux, make sure `PCM,1` is saved at 100%:
+   ```bash
+   amixer -c PRO sset PCM,1 100%
+   sudo alsactl store
+   ```
+
+### 3. Build the Prebuilt Binaries Yourself (Optional)
+If you prefer not to trust prebuilt binaries, regenerate them directly from `firmware-stock/` and compare the SHA-256 hashes against the table above:
 ```bash
 python3 patch_silent_mic.py --mode skip
 python3 patch_jm1_eq.py
@@ -190,7 +235,7 @@ python3 patch_dongle_volume.py
 sha256sum firmware-patched/*.bin
 ```
 
-### 5. Restore Stock Firmware
+### 4. Restore Stock Firmware
 ```bash
 # Restore headset to stock 1.0.1.5
 sudo python3 flash_v9pro.py --flash firmware-stock/v9pro_headset_1015.bin
