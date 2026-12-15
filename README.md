@@ -52,8 +52,8 @@ You do not need to apply everything. Pick only the fix you want:
 
 **Reference measurements & averaging:**
 - Two separate IEC 711 frequency response curves (stored in [`measurements/`](measurements/)) were normalized at 400–1000 Hz (1/6 octave smoothing) and averaged **50/50** to compute the EQ target (RMS difference between the two stock curves across 20 Hz–8 kHz is `2.20 dB`):
-  1. **`@boizoff` (2.4 GHz wireless, No EQ, L/R average):** from [`boizoff.squig.link/headphones/`](https://boizoff.squig.link/headphones/) (also indexed on [`freqgraph.com`](https://freqgraph.com/)).
-  2. **`MCHOSE V9 PRO.txt`:** second IEC 711 measurement curve included in `measurements/MCHOSE V9 PRO.txt`.
+  1. **`@boizoff` (2.4 GHz wireless, No EQ, L/R average):** [`boizoff.squig.link/headphones/?share=V9_PRO_(noEQ)`](https://boizoff.squig.link/headphones/?share=V9_PRO_(noEQ)) (`measurements/@boizoff Mchose V9 Pro (2.4GHz wireless connection, No EQ) L.txt` and `R.txt`).
+  2. **`MCHOSE V9 PRO.txt`:** [`freqgraph.com/mchose/v9-pro`](https://freqgraph.com/mchose/v9-pro) (`measurements/MCHOSE V9 PRO.txt`).
 - Inside `app.bin` (chunked raw LZMA1, magic `ACTHHTCA`), an embedded SDFS at `0x0BB348` holds `alcfg.bin`, where item `0x60` defines the 20-band 48 kHz PEQ for the **Music** profile.
 
 **What was adjusted (`patch_jm1_eq.py`):**
