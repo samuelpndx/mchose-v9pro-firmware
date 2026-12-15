@@ -1,0 +1,513 @@
+{
+  "source_firmware": "firmware-original/v9pro_headset_1015.bin",
+  "version": "1.0.1.5",
+  "profiles": [
+    {
+      "profile_key": "music_default_alcfg_0x60",
+      "firmware_label": null,
+      "dae_enabled": true,
+      "preamp_db": -1.0,
+      "peq_enabled": true,
+      "bands": [
+        {
+          "band": 0,
+          "enabled": true,
+          "freq_hz": 20,
+          "q": 0.7,
+          "gain_db": -6.0,
+          "type": 1
+        },
+        {
+          "band": 1,
+          "enabled": true,
+          "freq_hz": 100,
+          "q": 0.7,
+          "gain_db": 0.8,
+          "type": 1
+        },
+        {
+          "band": 2,
+          "enabled": true,
+          "freq_hz": 200,
+          "q": 0.8,
+          "gain_db": -3.0,
+          "type": 1
+        },
+        {
+          "band": 3,
+          "enabled": true,
+          "freq_hz": 400,
+          "q": 1.0,
+          "gain_db": -3.5,
+          "type": 1
+        },
+        {
+          "band": 4,
+          "enabled": true,
+          "freq_hz": 700,
+          "q": 0.7,
+          "gain_db": -1.0,
+          "type": 1
+        },
+        {
+          "band": 5,
+          "enabled": true,
+          "freq_hz": 1500,
+          "q": 1.0,
+          "gain_db": 2.0,
+          "type": 1
+        },
+        {
+          "band": 6,
+          "enabled": true,
+          "freq_hz": 2200,
+          "q": 1.0,
+          "gain_db": 2.5,
+          "type": 1
+        },
+        {
+          "band": 7,
+          "enabled": true,
+          "freq_hz": 3500,
+          "q": 1.0,
+          "gain_db": -1.5,
+          "type": 1
+        },
+        {
+          "band": 8,
+          "enabled": true,
+          "freq_hz": 4000,
+          "q": 1.0,
+          "gain_db": -2.0,
+          "type": 1
+        },
+        {
+          "band": 9,
+          "enabled": true,
+          "freq_hz": 6000,
+          "q": 0.7,
+          "gain_db": 2.0,
+          "type": 1
+        },
+        {
+          "band": 10,
+          "enabled": true,
+          "freq_hz": 8000,
+          "q": 0.7,
+          "gain_db": 1.0,
+          "type": 1
+        },
+        {
+          "band": 11,
+          "enabled": true,
+          "freq_hz": 12000,
+          "q": 0.7,
+          "gain_db": 1.0,
+          "type": 1
+        },
+        {
+          "band": 12,
+          "enabled": true,
+          "freq_hz": 1200,
+          "q": 1.0,
+          "gain_db": 2.0,
+          "type": 1
+        },
+        {
+          "band": 13,
+          "enabled": false,
+          "freq_hz": 18000,
+          "q": 0.7,
+          "gain_db": 0.0,
+          "type": 1
+        },
+        {
+          "band": 14,
+          "enabled": false,
+          "freq_hz": 18000,
+          "q": 0.7,
+          "gain_db": 0.0,
+          "type": 1
+        },
+        {
+          "band": 15,
+          "enabled": false,
+          "freq_hz": 18000,
+          "q": 0.7,
+          "gain_db": 0.0,
+          "type": 1
+        },
+        {
+          "band": 16,
+          "enabled": false,
+          "freq_hz": 18000,
+          "q": 0.7,
+          "gain_db": 0.0,
+          "type": 1
+        },
+        {
+          "band": 17,
+          "enabled": false,
+          "freq_hz": 18000,
+          "q": 0.7,
+          "gain_db": 0.0,
+          "type": 1
+        },
+        {
+          "band": 18,
+          "enabled": false,
+          "freq_hz": 18000,
+          "q": 0.7,
+          "gain_db": 0.0,
+          "type": 1
+        },
+        {
+          "band": 19,
+          "enabled": false,
+          "freq_hz": 18000,
+          "q": 0.7,
+          "gain_db": 0.0,
+          "type": 1
+        }
+      ]
+    },
+    {
+      "profile_key": "multi_dae_1_extcfg_0xf0",
+      "firmware_label": "Game",
+      "dae_enabled": true,
+      "preamp_db": -1.5,
+      "peq_enabled": true,
+      "bands": [
+        {
+          "band": 0,
+          "enabled": true,
+          "freq_hz": 20,
+          "q": 0.7,
+          "gain_db": -4.0,
+          "type": 1
+        },
+        {
+          "band": 1,
+          "enabled": true,
+          "freq_hz": 50,
+          "q": 0.7,
+          "gain_db": -2.0,
+          "type": 1
+        },
+        {
+          "band": 2,
+          "enabled": true,
+          "freq_hz": 100,
+          "q": 1.5,
+          "gain_db": 3.0,
+          "type": 1
+        },
+        {
+          "band": 3,
+          "enabled": true,
+          "freq_hz": 180,
+          "q": 1.0,
+          "gain_db": -1.0,
+          "type": 1
+        },
+        {
+          "band": 4,
+          "enabled": true,
+          "freq_hz": 300,
+          "q": 2.0,
+          "gain_db": -4.0,
+          "type": 1
+        },
+        {
+          "band": 5,
+          "enabled": true,
+          "freq_hz": 1200,
+          "q": 2.0,
+          "gain_db": 1.0,
+          "type": 1
+        },
+        {
+          "band": 6,
+          "enabled": true,
+          "freq_hz": 2000,
+          "q": 2.0,
+          "gain_db": 2.0,
+          "type": 1
+        },
+        {
+          "band": 7,
+          "enabled": true,
+          "freq_hz": 3000,
+          "q": 2.0,
+          "gain_db": 2.0,
+          "type": 1
+        },
+        {
+          "band": 8,
+          "enabled": true,
+          "freq_hz": 6000,
+          "q": 2.0,
+          "gain_db": 2.0,
+          "type": 1
+        },
+        {
+          "band": 9,
+          "enabled": true,
+          "freq_hz": 8000,
+          "q": 2.0,
+          "gain_db": 1.0,
+          "type": 1
+        },
+        {
+          "band": 10,
+          "enabled": true,
+          "freq_hz": 12000,
+          "q": 1.0,
+          "gain_db": 1.0,
+          "type": 1
+        },
+        {
+          "band": 11,
+          "enabled": false,
+          "freq_hz": 14000,
+          "q": 0.5,
+          "gain_db": 0.0,
+          "type": 1
+        },
+        {
+          "band": 12,
+          "enabled": false,
+          "freq_hz": 16000,
+          "q": 0.7,
+          "gain_db": -0.5,
+          "type": 1
+        },
+        {
+          "band": 13,
+          "enabled": false,
+          "freq_hz": 18000,
+          "q": 0.7,
+          "gain_db": 0.0,
+          "type": 1
+        },
+        {
+          "band": 14,
+          "enabled": false,
+          "freq_hz": 18000,
+          "q": 0.7,
+          "gain_db": 0.0,
+          "type": 1
+        },
+        {
+          "band": 15,
+          "enabled": false,
+          "freq_hz": 18000,
+          "q": 0.7,
+          "gain_db": 0.0,
+          "type": 1
+        },
+        {
+          "band": 16,
+          "enabled": false,
+          "freq_hz": 18000,
+          "q": 0.7,
+          "gain_db": 0.0,
+          "type": 1
+        },
+        {
+          "band": 17,
+          "enabled": false,
+          "freq_hz": 18000,
+          "q": 0.7,
+          "gain_db": 0.0,
+          "type": 1
+        },
+        {
+          "band": 18,
+          "enabled": false,
+          "freq_hz": 18000,
+          "q": 0.7,
+          "gain_db": 0.0,
+          "type": 1
+        },
+        {
+          "band": 19,
+          "enabled": false,
+          "freq_hz": 18000,
+          "q": 0.7,
+          "gain_db": 0.0,
+          "type": 1
+        }
+      ]
+    },
+    {
+      "profile_key": "multi_dae_2_extcfg_0xf1",
+      "firmware_label": "Custom",
+      "dae_enabled": true,
+      "preamp_db": -2.0,
+      "peq_enabled": true,
+      "bands": [
+        {
+          "band": 0,
+          "enabled": true,
+          "freq_hz": 20,
+          "q": 0.7,
+          "gain_db": -4.0,
+          "type": 1
+        },
+        {
+          "band": 1,
+          "enabled": true,
+          "freq_hz": 65,
+          "q": 0.7,
+          "gain_db": 1.0,
+          "type": 1
+        },
+        {
+          "band": 2,
+          "enabled": true,
+          "freq_hz": 80,
+          "q": 0.7,
+          "gain_db": 3.0,
+          "type": 1
+        },
+        {
+          "band": 3,
+          "enabled": true,
+          "freq_hz": 120,
+          "q": 0.7,
+          "gain_db": 3.0,
+          "type": 1
+        },
+        {
+          "band": 4,
+          "enabled": true,
+          "freq_hz": 300,
+          "q": 1.5,
+          "gain_db": -2.5,
+          "type": 1
+        },
+        {
+          "band": 5,
+          "enabled": true,
+          "freq_hz": 700,
+          "q": 1.0,
+          "gain_db": -1.5,
+          "type": 1
+        },
+        {
+          "band": 6,
+          "enabled": true,
+          "freq_hz": 2000,
+          "q": 1.0,
+          "gain_db": 0.5,
+          "type": 1
+        },
+        {
+          "band": 7,
+          "enabled": true,
+          "freq_hz": 3000,
+          "q": 1.0,
+          "gain_db": 0.5,
+          "type": 1
+        },
+        {
+          "band": 8,
+          "enabled": true,
+          "freq_hz": 4000,
+          "q": 2.0,
+          "gain_db": -2.5,
+          "type": 1
+        },
+        {
+          "band": 9,
+          "enabled": true,
+          "freq_hz": 6000,
+          "q": 1.0,
+          "gain_db": 0.5,
+          "type": 1
+        },
+        {
+          "band": 10,
+          "enabled": true,
+          "freq_hz": 8000,
+          "q": 1.0,
+          "gain_db": -1.5,
+          "type": 1
+        },
+        {
+          "band": 11,
+          "enabled": true,
+          "freq_hz": 12000,
+          "q": 1.0,
+          "gain_db": -2.0,
+          "type": 1
+        },
+        {
+          "band": 12,
+          "enabled": true,
+          "freq_hz": 14000,
+          "q": 0.7,
+          "gain_db": -2.5,
+          "type": 1
+        },
+        {
+          "band": 13,
+          "enabled": false,
+          "freq_hz": 18000,
+          "q": 0.7,
+          "gain_db": 0.0,
+          "type": 1
+        },
+        {
+          "band": 14,
+          "enabled": false,
+          "freq_hz": 18000,
+          "q": 0.7,
+          "gain_db": 0.0,
+          "type": 1
+        },
+        {
+          "band": 15,
+          "enabled": false,
+          "freq_hz": 18000,
+          "q": 0.7,
+          "gain_db": 0.0,
+          "type": 1
+        },
+        {
+          "band": 16,
+          "enabled": false,
+          "freq_hz": 18000,
+          "q": 0.7,
+          "gain_db": 0.0,
+          "type": 1
+        },
+        {
+          "band": 17,
+          "enabled": false,
+          "freq_hz": 18000,
+          "q": 0.7,
+          "gain_db": 0.0,
+          "type": 1
+        },
+        {
+          "band": 18,
+          "enabled": false,
+          "freq_hz": 18000,
+          "q": 0.7,
+          "gain_db": 0.0,
+          "type": 1
+        },
+        {
+          "band": 19,
+          "enabled": false,
+          "freq_hz": 18000,
+          "q": 0.7,
+          "gain_db": 0.0,
+          "type": 1
+        }
+      ]
+    }
+  ]
+}
