@@ -50,16 +50,18 @@ You do not need to apply everything. Pick only the fix you want:
 
 **Why this exists:** This is **not a bug** — it is a personal tuning preference. The V9 Pro ships with three factory DSP profiles (**Music**, **Game**, and **Custom**), and I wanted a more neutral, JM-1-style tuning baked directly into the headset's onboard DSP so it sounds consistent across Linux, PS5, and Android without relying on software EQ.
 
-**Reference measurements & calibration:**
-- Based on IEC 711 frequency response measurements from [`boizoff.squig.link/headphones/`](https://boizoff.squig.link/headphones/) (`@boizoff`, 2.4 GHz wireless L/R average, stored in [`measurements/`](measurements/)) combined 50/50 with the second IEC 711 measurement (`measurements/MCHOSE V9 PRO.txt`).
+**Reference measurements & averaging:**
+- Two separate IEC 711 frequency response curves (stored in [`measurements/`](measurements/)) were normalized at 400–1000 Hz (1/6 octave smoothing) and averaged **50/50** to compute the EQ target (RMS difference between the two stock curves across 20 Hz–8 kHz is `2.20 dB`):
+  1. **`@boizoff` (2.4 GHz wireless, No EQ, L/R average):** from [`boizoff.squig.link/headphones/`](https://boizoff.squig.link/headphones/) (also indexed on [`freqgraph.com`](https://freqgraph.com/)).
+  2. **`MCHOSE V9 PRO.txt`:** second IEC 711 measurement curve included in `measurements/MCHOSE V9 PRO.txt`.
 - Inside `app.bin` (chunked raw LZMA1, magic `ACTHHTCA`), an embedded SDFS at `0x0BB348` holds `alcfg.bin`, where item `0x60` defines the 20-band 48 kHz PEQ for the **Music** profile.
 
 **What was adjusted (`patch_jm1_eq.py`):**
 - Compensates for the factory `0x60` DSP curve and replaces it with a **13-band peaking PEQ** targeting **Δ JM-1 DF (Tilt -1 dB/oct)**, with a **`-3.4 dB` preamp** (maximum composite boost is `+3.34 dB`, preventing digital clipping):
-  - Reduces the bass/mid-bass shelf (`-4.3` to `-6.6 dB` across 22–229 Hz) and tames the 715 Hz hump (`-6.5 dB`).
-  - Brings up the recessed lower-mid and upper-mid/presence regions (`+4.8 dB` at 440 Hz, `+6.1 dB` at 1227 Hz, `+3.4 dB` at 2050 Hz, `+4.6 dB` at 4472 Hz).
-  - Pulls down the 6 kHz peak (`-5.2 dB`) and adds air at 8.6 kHz (`+3.0 dB`).
-- **Result:** A noticeably cleaner, more balanced response that tracks the tilted JM-1 target closely (see the before/after plot below), while keeping the **Game** (`0xf0`) and **Custom** (`0xf1`) profiles 100% factory stock so you can switch profiles on the headset to A/B compare or revert to stock tuning at any time.
+  - `22 Hz`: `-4.3 dB` (Q 0.9), `74 Hz`: `-5.5 dB` (Q 1.2), `140 Hz`: `-6.6 dB` (Q 1.0), `229 Hz`: `-5.8 dB` (Q 1.0)
+  - `440 Hz`: `+4.8 dB` (Q 2.3), `715 Hz`: `-6.5 dB` (Q 1.5), `1227 Hz`: `+6.1 dB` (Q 2.3), `1551 Hz`: `-1.6 dB` (Q 0.8)
+  - `2050 Hz`: `+3.4 dB` (Q 2.3), `2777 Hz`: `+0.9 dB` (Q 2.2), `4472 Hz`: `+4.6 dB` (Q 2.4), `6000 Hz`: `-5.2 dB` (Q 1.3), `8632 Hz`: `+3.0 dB` (Q 1.2)
+- **Result:** RMS deviation against Δ JM-1 DF (-1 dB/oct tilt) across 20 Hz–8 kHz drops from **`3.8 dB`** (stock) to **`0.53 dB`** (patched) on the 50/50 average. The **Game** (`0xf0`) and **Custom** (`0xf1`) profiles remain 100% factory stock so you can switch profiles on the headset to A/B compare or revert to stock tuning at any time.
 - Recompresses only the two modified LZMA chunks (chunks 10 and 14), leaving all other chunks, `mbrec.bin`, and `param.bin` byte-for-byte identical.
 
 ![Before and after JM-1 EQ calibration](jm1_before_after.svg)
