@@ -1,69 +1,225 @@
-# MCHOSE V9 Pro — Firmware sem prompt de microfone
+# MCHOSE V9 Pro — Firmware Patches & Linux OTA Flasher
 
-Ferramentas e firmwares para remover os avisos de voz (*"Microphone on"* / *"Microphone off"*) do headset **MCHOSE V9 Pro** (dongle `291d:385d`, firmware `1.0.1.5`) sem cortar o áudio ao mutar/desmutar o microfone.
+Reverse-engineered firmware patches and a standalone Linux `hidraw` OTA flashing tool for the **MCHOSE V9 Pro** wireless headset and its 2.4 GHz USB dongle (`291d:385d`, C-Media / Actions Semiconductor SoC).
 
-## Estrutura da pasta
+Everything in this repository uses Python's standard library only — no external packages required.
+
+---
+
+## Disclaimer
+
+I do not work for MCHOSE, C-Media, Actions Semiconductor, or any hardware vendor. I built these tools to fix annoyances I ran into with my own headset and dongle, and I am sharing them in case they help someone else with the same problems.
+
+**Use everything here strictly at your own risk.** Flashing modified firmware to a headset or USB dongle always carries a risk of bricking the device, especially on the dongle (which has no external recovery button if it fails to enumerate over USB). I provide no warranty and take no responsibility for damaged hardware, data loss, or voided warranties.
+
+---
+
+## Choose What You Want to Do
+
+You do not need to apply everything. Pick only the fix you want:
+
+| Goal | Target | Prebuilt Binary / Build Command | Flash Command |
+| :--- | :--- | :--- | :--- |
+| **Remove mic voice prompts without cutting audio** *(keeps stock EQ)* | Headset (`1015`) | `firmware-patched/v9pro_headset_1015_no_mic_cut.bin` | `sudo python3 flash_v9pro.py --flash firmware-patched/v9pro_headset_1015_no_mic_cut.bin` |
+| **Remove mic voice prompts only** *(keeps brief mute cut)* | Headset (`1015`) | Build first: `python3 patch_silent_mic.py --mode silent` | `sudo python3 flash_v9pro.py --flash firmware-patched/v9pro_headset_1015_silent_mic.bin` |
+| **Remove mic prompts (no cut) + JM-1 Tilt EQ** *(Music profile only; Game/Custom stay stock)* | Headset (`1015`) | `firmware-patched/v9pro_headset_1015_jm1_tilt_no_mic_cut.bin` | `sudo python3 flash_v9pro.py --flash firmware-patched/v9pro_headset_1015_jm1_tilt_no_mic_cut.bin` |
+| **JM-1 Tilt EQ only** *(keeps stock mic voice prompts)* | Headset (`1015`) | Build first: `python3 patch_jm1_eq.py --mic-mode none --dst firmware-patched/v9pro_headset_1015_jm1_only.bin` | `sudo python3 flash_v9pro.py --flash firmware-patched/v9pro_headset_1015_jm1_only.bin` |
+| **Fix dongle low initial volume** *(PC reconnect & PS5)* | Dongle (`0013`) | `firmware-patched/v9pro_dongle_0013_vol_fix.bin` | `sudo python3 flash_v9pro.py --target dongle --flash firmware-patched/v9pro_dongle_0013_vol_fix.bin` |
+| **Restore stock headset firmware** | Headset (`1015`) | `firmware-stock/v9pro_headset_1015.bin` | `sudo python3 flash_v9pro.py --flash firmware-stock/v9pro_headset_1015.bin` |
+| **Restore stock dongle firmware** | Dongle (`0013`) | `firmware-stock/v9pro_dongle_0013.bin` | `sudo python3 flash_v9pro.py --target dongle --flash firmware-stock/v9pro_dongle_0013.bin` |
+
+> **Linux users with low volume on dongle reconnect:** in addition to the dongle firmware fix, check the [Linux `alsactl` `PCM,1` note](#linux-note-alsactl-restoring-pcm1-at-29) below — ALSA can separately restore a hidden mono master control to `-20.13 dB` on plug-in.
+
+---
+
+## Fixes & Customizations
+
+### 1. Mic Mute / Unmute Voice Prompts & Audio Dropout (Headset `tone.bin`)
+
+**The problem:** Pressing the mute button plays *"Microphone on"* / *"Microphone off"* and interrupts whatever audio is currently playing.
+
+**Root cause:** The headset stores voice prompts inside an encrypted Actions SDFS partition (`tone.bin` / `fw0_sdfs`). The two mic clips are `V_MICON.act` and `V_MICOFF.act`. Whenever the tone player finds the matching filename in SDFS, it ducks/cuts playback audio to play the clip.
+
+**The fix (`patch_silent_mic.py`):**
+- **`--mode skip` (recommended, default):** Renames `V_MICON.act` → `X_MICON.act` and `V_MICOFF.act` → `X_MICOFF.act` in the SDFS directory table and recalculates all `sum32` and `CRC32` checksums. Because the lookup misses cleanly, the tone player never triggers — **no voice prompt and no audio interruption**. All other 17 voice prompts, `app.bin`, `mbrec.bin`, and `param.bin` remain untouched.
+- **`--mode silent`:** Keeps the filenames intact and replaces both clips with a valid 1-frame (196-byte) silent `.act` payload. This removes the spoken prompt while keeping the brief tone-player trigger.
+
+---
+
+### 2. Custom Music EQ: Δ JM-1 DF (-1 dB/oct Tilt) — Personal Preference (Headset `app.bin` / `alcfg.bin`)
+
+**Why this exists:** This is **not a bug** — it is a personal tuning preference. The V9 Pro ships with three factory DSP profiles (**Music**, **Game**, and **Custom**), and I wanted a more neutral, JM-1-style tuning baked directly into the headset's onboard DSP so it sounds consistent across Linux, PS5, and Android without relying on software EQ.
+
+**Reference measurements & calibration:**
+- Based on IEC 711 frequency response measurements from [`boizoff.squig.link/headphones/`](https://boizoff.squig.link/headphones/) (`@boizoff`, 2.4 GHz wireless L/R average, stored in [`measurements/`](measurements/)) combined 50/50 with the second IEC 711 measurement (`measurements/MCHOSE V9 PRO.txt`).
+- Inside `app.bin` (chunked raw LZMA1, magic `ACTHHTCA`), an embedded SDFS at `0x0BB348` holds `alcfg.bin`, where item `0x60` defines the 20-band 48 kHz PEQ for the **Music** profile.
+
+**What was adjusted (`patch_jm1_eq.py`):**
+- Compensates for the factory `0x60` DSP curve and replaces it with a **13-band peaking PEQ** targeting **Δ JM-1 DF (Tilt -1 dB/oct)**, with a **`-3.4 dB` preamp** (maximum composite boost is `+3.34 dB`, preventing digital clipping):
+  - Reduces the bass/mid-bass shelf (`-4.3` to `-6.6 dB` across 22–229 Hz) and tames the 715 Hz hump (`-6.5 dB`).
+  - Brings up the recessed lower-mid and upper-mid/presence regions (`+4.8 dB` at 440 Hz, `+6.1 dB` at 1227 Hz, `+3.4 dB` at 2050 Hz, `+4.6 dB` at 4472 Hz).
+  - Pulls down the 6 kHz peak (`-5.2 dB`) and adds air at 8.6 kHz (`+3.0 dB`).
+- **Result:** A noticeably cleaner, more balanced response that tracks the tilted JM-1 target closely (see the before/after plot below), while keeping the **Game** (`0xf0`) and **Custom** (`0xf1`) profiles 100% factory stock so you can switch profiles on the headset to A/B compare or revert to stock tuning at any time.
+- Recompresses only the two modified LZMA chunks (chunks 10 and 14), leaving all other chunks, `mbrec.bin`, and `param.bin` byte-for-byte identical.
+
+![Before and after JM-1 EQ calibration](jm1_before_after.svg)
+
+<details>
+<summary>Additional measurement & stock profile charts</summary>
+
+![Comparison of IEC 711 measurements](v9pro_measurements_comparison.svg)
+![Factory EQ profile curves](v9pro_eq_profiles.svg)
+
+</details>
+
+---
+
+### 3. Dongle Low Initial Volume on Reconnect (PC) & Low Ceiling (PS5) (`app.bin`)
+
+**The problem:** Every time the dongle powers on, its internal audio output starts quiet (~20 dB below maximum) even though the host OS reports 100% volume. On PC, stepping volume down by 1% forces it back to full volume; on PS5, the maximum volume ceiling remains stuck low even with both the console and headset wheel maxed out.
+
+**Root cause (verified via ARM Thumb-2 disassembly of `v9pro_dongle_0013.bin`):**
+1. At boot, `aduio_system_init()` (`0x31172`) calls `_audio_system_get_volume_config("USOUND_VOLUME", &audio_system[0x34])`.
+2. `audio_system_set_stream_volume()` updates `audio_system[0x34]` in RAM only and never saves `USOUND_VOLUME` to NVRAM. On every boot, `property_get("USOUND_VOLUME")` fails and falls back to **`5` out of `16`** (`~ -19.5 dB`).
+3. Immediately after, `usb_audio_init()` hardcodes UAC `GET_CUR` to `0xFFF0` (**100% / 151**) and `_tr_usound_init()` sets `cur_vol = 16`, without updating `audio_system[0x34]`.
+4. Even if the host sends `SET_CUR(100%)`, `_usb_audio_event_callback_handle()` compares `host_level == cur_vol` (`16 == 16`) and drops the update. On hosts that control volume in software or send values rejected by the dongle's `[0xE3A0, 0xFFF0]` range check (such as PS5), the dongle DSP stays stuck at `5/16`.
+
+**The fix (`patch_dongle_volume.py`):**
+Replaces the single 4-byte `bl _audio_system_get_volume_config` call at `0x31178` in `aduio_system_init()` (`ff f7 70 fc`) with two Thumb-16 instructions (`10 20 08 70`):
+
+```arm
+; Before (v9pro_dongle_0013.bin @ 0x31172..0x3117c):
+0x31172: 6821       ldr  r1, [r4, #0x0]        ; r1 = audio_system
+0x31174: 4829       ldr  r0, [pc, #0xa4]       ; "USOUND_VOLUME"
+0x31176: 3134       adds r1, #0x34             ; &audio_system->usound_volume
+0x31178: f7ff fc70  bl   0x30a5c               ; falls back to 5/16 (~ -19.5 dB)
+
+; After (0x31178..0x3117b):
+0x31178: 2010       movs r0, #0x10             ; level 16/16 (100%, 0 dB)
+0x3117a: 7008       strb r0, [r1, #0x0]        ; audio_system->usound_volume = 16
+```
+
+Only chunk 2 of `app.bin` is recompressed. `tone.bin`, `mbrec.bin`, and `param.bin` remain 100% original.
+
+#### Linux Note: `alsactl` Restoring `PCM,1` at 29%
+The dongle's UAC Feature Unit (`0a 24 06 09 01 01 03 02 02 00`) exposes both stereo channel volume (`PCM,0`, what KDE/GNOME/PipeWire show) and a mono master volume (`PCM,1`). If `/var/lib/alsa/asound.state` saved `PCM,1` at a low value (for example `44` = `-20.13 dB`), `alsactl restore` will overwrite the dongle's volume right after plug-in while your desktop still displays `100%`.
+
+Check with `amixer -c PRO contents`. If `PCM Playback Volume, index=1` is below `151`, fix and persist it once:
+
+```bash
+amixer -c PRO sset PCM,1 100%
+sudo alsactl store
+```
+
+#### Note on the Physical Volume Wheel
+Over the 2.4 GHz dongle, the headset's physical scroll wheel only adjusts the headset's internal DAC/PA gain. It does not send HID Volume Up/Down events to the OS, so the OS slider and the wheel are independent by design on Linux, Android, and PS5.
+
+---
+
+## Firmware Provenance, Checksums & Safety
+
+### Where the Stock Firmwares Come From
+All files under `firmware-stock/` are unmodified binaries downloaded directly from MCHOSE's official OTA CDN (`https://cdn.mchose.com.cn/OTA/PC/prod/`):
+
+- **Headset `1015` (`1.0.1.5`):** `.../otaFile/V9Pro/headset/1015.bin` → saved as `firmware-stock/v9pro_headset_1015.bin`
+- **Dongle `0012` (`0.0.1.2_2507081808`):** backup from factory hardware → `firmware-stock/v9pro_dongle_0012.bin`
+- **Dongle `0013` (`0.0.1.3_2606151128`):** `.../otaFile/V9Pro/dongle/0013_b0ab57.bin` → saved as `firmware-stock/v9pro_dongle_0013.bin`
+
+### SHA-256 Checksums
+You can verify the stock binaries against MCHOSE's official downloads, and verify that running the Python scripts locally reproduces the exact same patched binaries bit-for-bit:
+
+```text
+# Stock binaries (firmware-stock/)
+4893aba8c1b8b6007c7bc4a6a7d5b4c449787773a4b720313e23e87eb4dc290b  firmware-stock/v9pro_headset_1015.bin
+ded78b9312c2cadb3428cf92196a6bc312445a7a1b121e8dcfa4be26d5433041  firmware-stock/v9pro_dongle_0012.bin
+e498be2680d65a7886d281fa996685e2f925bbbf7a6d63fc9417338a94a0ad3b  firmware-stock/v9pro_dongle_0013.bin
+
+# Patched binaries (firmware-patched/)
+978eb6c4b3f6e718b85c81fce899907cc26bfc3bca0928bc59e44143d9d6712f  firmware-patched/v9pro_headset_1015_no_mic_cut.bin
+f86fce5ded70cfce5a7962e5c9c6d2011ce5b0401cf5d74f0c0e893be5611902  firmware-patched/v9pro_headset_1015_jm1_tilt_no_mic_cut.bin
+03e94b1b163d07bc6722f4d7fda0b4180cd859eb60982b7ed997f7e409ba4b22  firmware-patched/v9pro_dongle_0013_vol_fix.bin
+```
+
+### Built-in Safety Checks
+- **Bootloader untouched:** `mbrec.bin` is never modified in any patch.
+- **Full AOTA verification:** Every patch script re-reads its output file from disk, validates AOTA header/payload `CRC32`, every partition `CRC32`, `ota.xml` sizes/CRCs, `app.bin` `sum32`, SDFS `sum32`, and asserts that untouched partitions are byte-for-byte identical.
+- **Cross-flash protection:** `flash_v9pro.py` inspects `ota.xml` (`<cmedia_tx>y</cmedia_tx>`) before sending any OTA packet and refuses to flash a headset image with `--target dongle` or a dongle image with `--target headset`.
+- **On-device verification:** The headset and dongle both verify the full AOTA `CRC32` before committing the update.
+
+---
+
+## Step-by-Step Guide (Linux)
+
+### Prerequisites
+- Linux with Python 3.10+ (standard library only).
+- The 2.4 GHz dongle plugged **directly** into a USB port (avoid USB hubs during flashing).
+- For headset flashing, the headset must be **powered on** and connected to the dongle over 2.4 GHz.
+
+### 1. Check Connection & Current Versions (Read-Only)
+```bash
+sudo python3 flash_v9pro.py --check
+```
+Expected output:
+```text
+Using HID device: /dev/hidrawX
+  dongle   version: 0013
+  headset  version: 1015
+```
+
+### 2. Flash a Headset Firmware
+Example (JM-1 Music EQ + silent mic without audio cut):
+```bash
+sudo python3 flash_v9pro.py --flash firmware-patched/v9pro_headset_1015_jm1_tilt_no_mic_cut.bin
+```
+Wait for `SUCCESS!`, wait ~30 seconds, then turn the headset back on manually. Do not unplug the dongle or turn off the headset while the transfer is in progress.
+
+### 3. Flash the Dongle Firmware
+```bash
+sudo python3 flash_v9pro.py --target dongle --flash firmware-patched/v9pro_dongle_0013_vol_fix.bin
+```
+Wait for `SUCCESS!`, wait ~10 seconds for the dongle to reboot, then unplug and replug it.
+
+### 4. Build the Patched Binaries Yourself (Optional)
+If you prefer not to trust prebuilt binaries, regenerate them directly from `firmware-stock/`:
+```bash
+python3 patch_silent_mic.py --mode skip
+python3 patch_jm1_eq.py
+python3 patch_dongle_volume.py
+sha256sum firmware-patched/*.bin
+```
+
+### 5. Restore Stock Firmware
+```bash
+# Restore headset to stock 1.0.1.5
+sudo python3 flash_v9pro.py --flash firmware-stock/v9pro_headset_1015.bin
+
+# Restore dongle to stock 0.0.1.3
+sudo python3 flash_v9pro.py --target dongle --flash firmware-stock/v9pro_dongle_0013.bin
+```
+
+---
+
+## Repository Structure
 
 ```text
 .
 ├── README.md
-├── flash_v9pro.py                                  # Utilitário Linux (hidraw) para verificar versão e gravar firmware via dongle
-├── patch_silent_mic.py                             # Script para remover apenas os prompts de microfone
-├── patch_jm1_eq.py                                 # Script para aplicar EQ JM-1 (tilt) no perfil Música + mic silencioso
-├── firmware-original/
-│   ├── v9pro_headset_1015.bin                      # Firmware oficial 1.0.1.5 do headset (backup para restaurar)
-│   ├── v9pro_dongle_0012.bin                       # Firmware oficial 0.0.1.2 do dongle (backup para restaurar)
-│   └── perfis_eq_originais.json                    # Backup legível dos 3 perfis EQ de fábrica (Música, Game, Custom)
-└── firmware-modificado/
-    ├── v9pro_headset_1015_no_mic_cut.bin           # Firmware 1.0.1.5 sem prompt de mic e sem corte de áudio
-    └── v9pro_headset_1015_jm1_tilt_no_mic_cut.bin  # Firmware 1.0.1.5 com EQ JM-1 (-1 dB/oct tilt) no perfil Música + mic silencioso
+├── aota_utils.py                                   # Shared Actions AOTA, 32B block cipher, SDFS, and LZMA helpers
+├── flash_v9pro.py                                  # Linux hidraw OTA tool (--check, --target headset|dongle, --flash)
+├── patch_silent_mic.py                             # Headset tone.bin patcher (--mode skip | silent)
+├── patch_jm1_eq.py                                 # Headset Music PEQ (alcfg.bin 0x60) + optional mic patcher
+├── patch_dongle_volume.py                          # Dongle app.bin initial USOUND_VOLUME (5/16 -> 16/16) patcher
+├── jm1_before_after.svg                            # Frequency response before/after JM-1 EQ patch
+├── v9pro_measurements_comparison.svg               # Comparison of IEC 711 measurements
+├── v9pro_eq_profiles.svg                           # Stock Music / Game / Custom DSP EQ curves
+├── measurements/                                   # Raw IEC 711 measurement text files used for JM-1 calibration
+├── firmware-stock/
+│   ├── v9pro_headset_1015.bin                      # Official headset 1.0.1.5 firmware backup
+│   ├── v9pro_dongle_0012.bin                       # Official dongle 0.0.1.2 firmware backup
+│   ├── v9pro_dongle_0013.bin                       # Official dongle 0.0.1.3 firmware backup
+│   └── factory_eq_profiles.json                    # Decoded factory EQ parameters (Music, Game, Custom)
+└── firmware-patched/
+    ├── v9pro_headset_1015_no_mic_cut.bin           # Headset 1015: no mic voice prompts, no audio cut, stock EQ
+    ├── v9pro_headset_1015_jm1_tilt_no_mic_cut.bin  # Headset 1015: JM-1 Tilt Music EQ + no mic prompts (no cut)
+    └── v9pro_dongle_0013_vol_fix.bin               # Dongle 0013: initial USOUND_VOLUME = 16/16 (PC + PS5 fix)
 ```
-
-## O que foi alterado nos firmwares modificados
-
-- **`v9pro_headset_1015_no_mic_cut.bin`**: apenas a partição de áudios (`tone.bin` / `fw0_sdfs`) foi modificada, renomeando `V_MICOFF.act` → `X_MICOFF.act` e `V_MICON.act` → `X_MICON.act` com todos os checksums (`sum32` e `CRC32`) recalculados.
-- **`v9pro_headset_1015_jm1_tilt_no_mic_cut.bin`**: além do patch de microfone acima, substitui o perfil **Música** (`alcfg.bin` item `0x60` dentro do SDFS do `app.bin`) por um PEQ de 13 bandas (`preamp -3,4 dB`) calibrado para **Δ JM-1 DF (Tilt -1 dB/oct)** com base na média 50/50 das duas medições IEC 711 (`@boizoff` e `MCHOSE V9 PRO [1].txt`, descontando o EQ de fábrica do perfil `0x60`). Os perfis **Game** (`0xf0`) e **Custom** (`0xf1`), o bootloader (`mbrec.bin`) e os parâmetros (`param.bin`) permanecem 100% originais.
-
-## Como usar (Linux)
-
-Com o headset **ligado** e conectado no **dongle 2.4 GHz**:
-
-### 1. Verificar comunicação e versões atuais (somente leitura)
-```bash
-sudo python3 flash_v9pro.py --check
-```
-
-### 2. Gravar o firmware com EQ JM-1 (perfil Música) + mic silencioso
-```bash
-sudo python3 flash_v9pro.py --flash firmware-modificado/v9pro_headset_1015_jm1_tilt_no_mic_cut.bin
-```
-
-### 3. Gravar apenas o firmware sem prompt de mic (EQ original de fábrica)
-```bash
-sudo python3 flash_v9pro.py --flash firmware-modificado/v9pro_headset_1015_no_mic_cut.bin
-```
-
-### 4. Restaurar o firmware original de fábrica
-```bash
-sudo python3 flash_v9pro.py --flash firmware-original/v9pro_headset_1015.bin
-```
-
-> Após o flash concluir (`SUCCESS!`), aguarde cerca de 30 segundos e ligue o headset manualmente. Não desconecte o dongle nem desligue o fone durante a transferência.
-
-### Regerar os firmwares modificados (opcional)
-```bash
-python3 patch_silent_mic.py
-python3 patch_jm1_eq.py
-```
-
-## Notas técnicas: Dongle (`0012` → `0013`) e PS5
-
-- **Versões verificadas no hardware:** headset `1015` (`1.0.1.5`) e dongle `0012` (`0.0.1.2_2507081808`, backup salvo em `firmware-original/v9pro_dongle_0012.bin`).
-- **Diferenças binárias da atualização do dongle `0012` → `0013` (`0.0.1.3_2606151128`):**
-  - `tone.bin`, `mbrec.bin` e todos os 261 bytes dos descritores USB/UAC/HID são 100% idênticos (apenas `bcdDevice` mudou de `0x0012` para `0x0013`).
-  - `param.bin` e `usrcfg.bin` mudaram apenas o identificador de versão/checksum.
-  - `app.bin` descomprimido encolheu 144 bytes e removeu a string `update eq` próxima às rotinas de OTA remoto. O protocolo HID OTA (`0xAA` / `0x55` / `0x41`) continua compatível com `flash_v9pro.py`.
-- **Comportamento de volume e pendência para teste no PS5:**
-  - A rodinha do V9 Pro controla apenas o ganho interno do headset (volume independente do sistema operacional no Linux, Android e PS5).
-  - No PS5, testar com o volume do console em 100% + rodinha do fone no máximo (após atualizar o dongle para `0013` e gravar o firmware JM-1).
-  - Se o volume no PS5 continuar baixo, os pontos já mapeados para ajuste futuro no firmware do headset são: tabela de volume DAC/PA (`defcfg.bin` / `usrcfg.bin`) e preamp/limiter do DSP (`alcfg.bin` `0x60`, atualmente com `-3,4 dB` de preamp no perfil JM-1).
