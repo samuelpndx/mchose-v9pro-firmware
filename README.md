@@ -22,7 +22,7 @@ You do not need to apply everything. Pick only the fix you want:
 | :--- | :--- | :--- | :--- |
 | **Remove mic voice prompts without cutting audio** *(keeps stock EQ)* | Headset (`1015`) | `firmware-patched/v9pro_headset_1015_no_mic_cut.bin` | `sudo python3 flash_v9pro.py --flash firmware-patched/v9pro_headset_1015_no_mic_cut.bin` |
 | **Remove mic voice prompts only** *(keeps brief mute cut)* | Headset (`1015`) | Build first: `python3 patch_silent_mic.py --mode silent` | `sudo python3 flash_v9pro.py --flash firmware-patched/v9pro_headset_1015_silent_mic.bin` |
-| **Remove mic prompts (no cut) + JM-1 Tilt EQ** *(Music profile only; Game/Custom stay stock)* | Headset (`1015`) | `firmware-patched/v9pro_headset_1015_jm1_tilt_no_mic_cut.bin` | `sudo python3 flash_v9pro.py --flash firmware-patched/v9pro_headset_1015_jm1_tilt_no_mic_cut.bin` |
+| **Remove mic prompts (no cut) + JM-1 Tilt EQ** *(Music Mode only; Game Mode 1 & 2 stay stock)* | Headset (`1015`) | `firmware-patched/v9pro_headset_1015_jm1_tilt_no_mic_cut.bin` | `sudo python3 flash_v9pro.py --flash firmware-patched/v9pro_headset_1015_jm1_tilt_no_mic_cut.bin` |
 | **JM-1 Tilt EQ only** *(keeps stock mic voice prompts)* | Headset (`1015`) | Build first: `python3 patch_jm1_eq.py --mic-mode none --dst firmware-patched/v9pro_headset_1015_jm1_only.bin` | `sudo python3 flash_v9pro.py --flash firmware-patched/v9pro_headset_1015_jm1_only.bin` |
 | **Fix dongle low initial volume** *(PC reconnect & PS5)* | Dongle (`0013`) | `firmware-patched/v9pro_dongle_0013_vol_fix.bin` | `sudo python3 flash_v9pro.py --target dongle --flash firmware-patched/v9pro_dongle_0013_vol_fix.bin` |
 | **Restore stock headset firmware** | Headset (`1015`) | `firmware-stock/v9pro_headset_1015.bin` | `sudo python3 flash_v9pro.py --flash firmware-stock/v9pro_headset_1015.bin` |
@@ -48,7 +48,7 @@ You do not need to apply everything. Pick only the fix you want:
 
 ### 2. Custom Music EQ: Δ JM-1 DF (-1 dB/oct Tilt) — Personal Preference (Headset `app.bin` / `alcfg.bin`)
 
-**Why this exists:** This is **not a bug** — it is a personal tuning preference. The V9 Pro ships with three factory DSP profiles (**Music**, **Game**, and **Custom**), and I wanted a more neutral, JM-1-style tuning baked directly into the headset's onboard DSP so it sounds consistent across Linux, PS5, and Android without relying on software EQ.
+**Why this exists:** This is **not a bug** — it is a personal tuning preference. The V9 Pro ships with three factory DSP profiles announced by voice as **Music Mode** (`alcfg.bin` `0x60`), **Game Mode 1** (`extcfg.bin` `0xf0`, internal label `Game`), and **Game Mode 2** (`extcfg.bin` `0xf1`, internal label `Custom`). I wanted a more neutral, JM-1-style tuning baked directly into the headset's onboard DSP so it sounds consistent across Linux, PS5, and Android without relying on software EQ.
 
 **Reference measurements & averaging:**
 - Two separate IEC 711 frequency response curves (stored in [`measurements/`](measurements/)) were normalized at 400–1000 Hz (1/6 octave smoothing) and averaged **50/50** to compute the EQ target (RMS difference between the two stock curves across 20 Hz–8 kHz is `2.20 dB`):
@@ -62,7 +62,7 @@ You do not need to apply everything. Pick only the fix you want:
   - `440 Hz`: `+4.8 dB` (Q 2.3), `715 Hz`: `-6.5 dB` (Q 1.5), `1227 Hz`: `+6.1 dB` (Q 2.3), `1551 Hz`: `-1.6 dB` (Q 0.8)
   - `2050 Hz`: `+3.4 dB` (Q 2.3), `2777 Hz`: `+0.9 dB` (Q 2.2), `4472 Hz`: `+4.6 dB` (Q 2.4), `6000 Hz`: `-5.2 dB` (Q 1.3), `8632 Hz`: `+3.0 dB` (Q 1.2)
 - **Estimated result (simulated, not re-measured):** Applying the digital PEQ delta to the 50/50 average lowers the **calculated** RMS deviation against Δ JM-1 DF (-1 dB/oct tilt) across 20 Hz–8 kHz from **`3.8 dB`** (stock) to **`0.53 dB`** (patched). **Only the two stock reference curves above are real IEC 711 measurements** — all "after" / patched curves shown in the plots below are mathematical estimates (reference curves + DSP biquad transfer function), not physical measurements taken on an acoustic rig. Real-world response can differ due to unit-to-unit variance, earpad seal, and individual ear anatomy.
-- The **Game** (`0xf0`) and **Custom** (`0xf1`) profiles remain 100% factory stock so you can switch profiles on the headset to A/B compare or revert to stock tuning at any time.
+- **Game Mode 1** (`0xf0`, internal label `Game`) and **Game Mode 2** (`0xf1`, internal label `Custom`) remain 100% factory stock so you can switch profiles on the headset to A/B compare or revert to stock tuning at any time.
 - Recompresses only the two modified LZMA chunks (chunks 10 and 14), leaving all other chunks, `mbrec.bin`, and `param.bin` byte-for-byte identical.
 
 ![Estimated before and after JM-1 EQ calibration](jm1_before_after.svg)
@@ -189,7 +189,7 @@ sudo python3 flash_v9pro.py --flash firmware-patched/v9pro_headset_1015_silent_m
 ```
 
 #### Option C — Remove mic voice prompts (no audio cut) + JM-1 Tilt EQ
-Uses the prebuilt combined headset image (Music profile = JM-1 Tilt; Game & Custom remain stock):
+Uses the prebuilt combined headset image (**Music Mode** = JM-1 Tilt; **Game Mode 1** & **Game Mode 2** remain stock):
 ```bash
 sudo python3 flash_v9pro.py --flash firmware-patched/v9pro_headset_1015_jm1_tilt_no_mic_cut.bin
 ```
