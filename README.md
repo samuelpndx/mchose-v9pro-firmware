@@ -61,10 +61,11 @@ You do not need to apply everything. Pick only the fix you want:
   - `22 Hz`: `-4.3 dB` (Q 0.9), `74 Hz`: `-5.5 dB` (Q 1.2), `140 Hz`: `-6.6 dB` (Q 1.0), `229 Hz`: `-5.8 dB` (Q 1.0)
   - `440 Hz`: `+4.8 dB` (Q 2.3), `715 Hz`: `-6.5 dB` (Q 1.5), `1227 Hz`: `+6.1 dB` (Q 2.3), `1551 Hz`: `-1.6 dB` (Q 0.8)
   - `2050 Hz`: `+3.4 dB` (Q 2.3), `2777 Hz`: `+0.9 dB` (Q 2.2), `4472 Hz`: `+4.6 dB` (Q 2.4), `6000 Hz`: `-5.2 dB` (Q 1.3), `8632 Hz`: `+3.0 dB` (Q 1.2)
-- **Result:** RMS deviation against Δ JM-1 DF (-1 dB/oct tilt) across 20 Hz–8 kHz drops from **`3.8 dB`** (stock) to **`0.53 dB`** (patched) on the 50/50 average. The **Game** (`0xf0`) and **Custom** (`0xf1`) profiles remain 100% factory stock so you can switch profiles on the headset to A/B compare or revert to stock tuning at any time.
+- **Estimated result (simulated, not re-measured):** Applying the digital PEQ delta to the 50/50 average lowers the **calculated** RMS deviation against Δ JM-1 DF (-1 dB/oct tilt) across 20 Hz–8 kHz from **`3.8 dB`** (stock) to **`0.53 dB`** (patched). **Only the two stock reference curves above are real IEC 711 measurements** — all "after" / patched curves shown in the plots below are mathematical estimates (reference curves + DSP biquad transfer function), not physical measurements taken on an acoustic rig. Real-world response can differ due to unit-to-unit variance, earpad seal, and individual ear anatomy.
+- The **Game** (`0xf0`) and **Custom** (`0xf1`) profiles remain 100% factory stock so you can switch profiles on the headset to A/B compare or revert to stock tuning at any time.
 - Recompresses only the two modified LZMA chunks (chunks 10 and 14), leaving all other chunks, `mbrec.bin`, and `param.bin` byte-for-byte identical.
 
-![Before and after JM-1 EQ calibration](jm1_before_after.svg)
+![Estimated before and after JM-1 EQ calibration](jm1_before_after.svg)
 
 <details>
 <summary>Additional measurement & stock profile charts</summary>
